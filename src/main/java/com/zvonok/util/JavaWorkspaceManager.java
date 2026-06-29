@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.zvonok.util.interfaces.WorkspaceManager;
 
@@ -13,9 +13,15 @@ public class JavaWorkspaceManager implements WorkspaceManager {
 
 	private static final String FILE_NAME = "Main.java";
 
+	@Value("${WORKSPACE_ROOT}")
+	private String workspaceRoot;
+
 	public Path createWorkspace(String code) {
 		try {
-			Path workspace = Files.createTempDirectory("zvonok-java-");
+			Path root = Path.of(workspaceRoot);
+            Files.createDirectories(root);
+
+			Path workspace = Files.createTempDirectory(root, "zvonok-java-");
 			Path filePath = workspace.resolve(FILE_NAME);
 
 			Files.writeString(filePath, code, StandardCharsets.UTF_8);
