@@ -1,0 +1,28 @@
+services:
+  code-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: code-runner
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DOCKER_WORKSPACE_VOLUME}:${WORKSPACE_ROOT}
+
+    networks:
+      - zvonok-net
+
+volumes:
+  code-runner-workspaces:
+    name: code-runner-workspaces
+
+networks:
+  zvonok-net:
+    external: true

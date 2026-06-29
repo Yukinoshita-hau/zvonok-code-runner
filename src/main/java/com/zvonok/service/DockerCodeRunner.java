@@ -5,6 +5,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.zvonok.service.dto.DockerRunConfig;
 import com.zvonok.service.dto.ExecutionResponseDto;
@@ -16,14 +17,30 @@ public class DockerCodeRunner {
 	private static final int COMPILE_ERROR_EXIT_CODE = 100;
 	private static final int TIMEOUT_EXIT_CODE = 124;
 
+	@Value("${DOCKER_WORKSPACE_VOLUME:code_runner_workspaces}")
+	private String dockerWorkspaceVolume;
+
+	@Value("${WORKSPACE_ROOT:/workspaces}")
+	private String workspaceRoot;
+
 	public ExecutionResponseDto run(DockerRunConfig config) {
 		long durationMs = 0L;
 
-		ProcessBuilder processBuilder = new ProcessBuilder("docker", "run", "--rm", "-i", "--init",
-				"--memory=256m", "--cpus=0.5", "--network=none", "--pids-limit=128", "-v",
-				config.getWorkspace().toAbsolutePath() + ":/workspace", "-w", "/workspace",
-				config.getImage(), "sh", "-c",
-				config.getCommand());
+		String runDirectoryName = config.getWorkspace().getFileName().toString();
+        String containerWorkdir = workspaceRoot + "/" + runDirectoryName;
+
+		ProcessBuilder processBuilder = new ProcessBuilder(
+				"docker", "run", "--rm",
+				"-i",
+				"--init",
+				"--memory=256m",
+				"--cpus=0.5",
+				"--network=none",
+				"--pids-limit=128", 
+				"-v", dockerWorkspaceVolume + ":" + workspaceRoot + ":rw", 
+				"-w", containerWorkdir,
+				config.getImage(),
+				"sh", "-c", config.getCommand());
 
 		processBuilder.redirectErrorStream(true);
 
